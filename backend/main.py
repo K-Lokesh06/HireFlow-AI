@@ -9,6 +9,7 @@ import requests
 from pydantic import BaseModel
 from fastapi import (
     FastAPI,
+    APIRouter,
     UploadFile,
     File,
     Form,
@@ -80,9 +81,13 @@ N8N_STATUS_WEBHOOK = os.getenv("N8N_STATUS_WEBHOOK")
 
 app = FastAPI(
     title="HireFlow AI Backend",
-    version="2.0"
+    version="2.0",
+    docs_url="/api/docs",
+    redoc_url="/api/redoc",
+    openapi_url="/api/openapi.json",
 )
 
+api = APIRouter(prefix="/api")
 
 
 # ==================================
@@ -418,7 +423,7 @@ skill_database = [
 # HOME API
 # ==================================
 
-@app.get("/")
+@api.get("/")
 def home():
 
     return {
@@ -432,7 +437,7 @@ def home():
 # ==================================
 
 
-@app.post("/upload-resume")
+@api.post("/upload-resume")
 async def upload_resume(
 
     file: UploadFile = File(...),
@@ -851,7 +856,7 @@ async def upload_resume(
 # ==================================
 
 
-@app.post("/jobs")
+@api.post("/jobs")
 def create_job(
 
     title: str = Form(...),
@@ -941,7 +946,7 @@ def create_job(
 # GET ALL JOBS API
 # ==================================
 
-@app.get("/jobs")
+@api.get("/jobs")
 def get_jobs(
     db: Session = Depends(get_db)
 ):
@@ -1045,7 +1050,7 @@ def get_jobs(
 # ==================================
 
 
-@app.delete("/jobs/{job_id}")
+@api.delete("/jobs/{job_id}")
 def delete_job(
 
     job_id: int,
@@ -1103,7 +1108,7 @@ def delete_job(
         "Job deleted successfully"
 
     }
-@app.post("/register")
+@api.post("/register")
 def register(
     name: str = Form(...),
     email: str = Form(...),
@@ -1184,7 +1189,7 @@ def register(
 # PROFILE SETTINGS
 # ----------------------------------
 
-@app.put("/settings/profile/{user_id}")
+@api.put("/settings/profile/{user_id}")
 def update_profile(
     user_id: int,
     data: ProfileUpdate,
@@ -1227,7 +1232,7 @@ def update_profile(
 # PASSWORD SETTINGS
 # ----------------------------------
 
-@app.put("/settings/password/{user_id}")
+@api.put("/settings/password/{user_id}")
 def change_password(
     user_id: int,
     data: PasswordUpdate,
@@ -1260,7 +1265,7 @@ def change_password(
 # LOGIN API
 # ==================================
 
-@app.post("/login")
+@api.post("/login")
 def login(
     email: str = Form(...),
     password: str = Form(...),
@@ -1323,48 +1328,26 @@ def login(
 # ==================================
 
 
-@app.get("/candidates")
-def get_candidates(
-
-    db: Session = Depends(get_db)
-
-):
-# ----------------------------------
-# APPLICATIONS
-# ----------------------------------
-
- @app.get("/applications")
- def get_applications(
-    user_id: int,
-    db: Session = Depends(get_db)
-):
-    recruiter_only(user_id, db)
-
-    candidates = (
-        db.query(Candidate)
-        .order_by(Candidate.id.desc())
-        .all()
-    )
-
-    return [
-        {
-            "id": c.id,
-            "name": c.name,
-            "email": c.email,
-            "phone": c.phone,
-            "job": c.job,
-            "ats_score": c.ats_score,
-            "skills": c.skills or [],
-            "matched_skills": c.matched_skills or [],
-            "missing_skills": c.missing_skills or [],
-            "status": c.status
-        }
-        for c in candidates
-    ]
+@api.get("/candidates")
+def get_candidates():
+    try:
+        result = (
+            supabase
+            .table("candidates")
+            .select("*")
+            .execute()
+        )
+        return result.data or []
+    except Exception as error:
+        print("CANDIDATES ERROR:", error)
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to fetch candidates"
+        ) from error
 
 
 
-@app.put("/applications/{candidate_id}/status")
+@api.put("/applications/{candidate_id}/status")
 def update_application_status(
     candidate_id: int,
     data: ApplicationStatusUpdate,
@@ -1452,7 +1435,7 @@ def update_application_status(
 # GET ALL APPLICATIONS
 # ==================================
 
-@app.get("/applications")
+@api.get("/applications")
 def get_applications(
     db: Session = Depends(get_db)
 ):
@@ -1484,7 +1467,7 @@ def get_applications(
 # CANDIDATE DASHBOARD
 # ==================================
 
-@app.get("/candidate/dashboard")
+@api.get("/candidate/dashboard")
 def candidate_dashboard(
     email: str,
     db: Session = Depends(get_db)
@@ -1686,7 +1669,7 @@ def candidate_dashboard(
 # GET CANDIDATE PROFILE
 # ==================================
 
-@app.get("/candidate/{candidate_id}")
+@api.get("/candidate/{candidate_id}")
 def get_candidate_profile(candidate_id: int):
 
     try:
@@ -1745,7 +1728,7 @@ def get_candidate_profile(candidate_id: int):
 # ==================================
 
 
-@app.delete("/candidate/{candidate_id}")
+@api.delete("/candidate/{candidate_id}")
 def delete_candidate(
 
     candidate_id: int,
@@ -1818,7 +1801,7 @@ def delete_candidate(
 # DASHBOARD STATS
 # ==================================
 
-@app.get("/dashboard/stats")
+@api.get("/dashboard/stats")
 def dashboard_stats(
     db: Session = Depends(get_db)
 ):
@@ -1985,7 +1968,7 @@ def dashboard_stats(
 # ==================================
 
 
-@app.post("/generate-interview-questions")
+@api.post("/generate-interview-questions")
 async def generate_questions(
 
     data: dict
@@ -2056,7 +2039,7 @@ async def generate_questions(
 # ==================================
 
 
-@app.get("/health")
+@api.get("/health")
 def health():
 
     return {
@@ -2074,3 +2057,6 @@ def health():
         "connected"
 
     }
+
+
+app.include_router(api)

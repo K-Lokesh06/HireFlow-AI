@@ -49,7 +49,6 @@ Create `frontend/.env` with your Supabase project URL, public anon key, and loca
 ```env
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
-VITE_API_BASE_URL=http://127.0.0.1:8000
 ```
 
 The Supabase project must have the tables and policies expected by the application. Do not put the Supabase service-role key in the frontend.
@@ -66,7 +65,7 @@ Set-Location backend
 uvicorn main:app --reload
 ```
 
-The API is available at `http://127.0.0.1:8000`; interactive API documentation is at `http://127.0.0.1:8000/docs`.
+The backend is available at `http://127.0.0.1:8000`; interactive API documentation is at `http://127.0.0.1:8000/api/docs`. API endpoints use the `/api` prefix.
 
 In a second terminal, install and start the frontend:
 
@@ -89,31 +88,24 @@ frontend/    React/Vite application
 
 ## Deploy to Vercel
 
-Deploy the frontend and backend as **two Vercel projects** connected to this same GitHub repository. The frontend is a Vite static site and the backend is a FastAPI Python function, so each project needs its own root directory and environment variables.
+The root [`vercel.json`](./vercel.json) configures Vercel Services (currently in Beta) so the Vite frontend and FastAPI backend deploy together as one project and share one public domain. Import this repository into Vercel from its repository root; do not set a service subdirectory as the project root.
 
-### 1. Deploy the backend
+The deployment routes `/api/*` to FastAPI and all other paths to the frontend. The browser calls the backend through the same-origin `/api` path. FastAPI routes and its docs are mounted under `/api`; the API docs are available at `/api/docs`.
 
-Create a Vercel project for this repository and set **Root Directory** to `backend`. Vercel detects `main.py` as the FastAPI entrypoint. Add these environment variables in the Vercel project settings:
+Configure these environment variables in Vercel:
 
-- `DATABASE_URL`: a hosted PostgreSQL connection string reachable from Vercel (not `localhost`)
+- `DATABASE_URL`: hosted PostgreSQL connection string reachable from Vercel (not `localhost`)
 - `JWT_SECRET_KEY`: a long, unique secret
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
-- `ALLOWED_ORIGINS`: set this to the deployed frontend origin after step 2
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
 - `GEMINI_API_KEY` and `GEMINI_MODEL`: optional
 - `N8N_STATUS_WEBHOOK`: optional public webhook URL; notifications are skipped when unset
 
-The backend uses the configured database and Supabase project at runtime. Keep service-role keys, database credentials, and JWT secrets in Vercel's backend environment settings only.
+The frontend uses the public Supabase anon key; never prefix backend secrets with `VITE_`. The Vite development server proxies `/api` to the local backend, so local browser requests use the same path as production.
 
-### 2. Deploy the frontend
-
-Create another Vercel project for the same repository and set **Root Directory** to `frontend`. Use the Vite framework preset, build command `npm run build`, and output directory `dist`. Set:
-
-- `VITE_API_BASE_URL`: the backend deployment origin, for example `https://your-backend.vercel.app`
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
-
-After the frontend is deployed, set the backend's `ALLOWED_ORIGINS` to the exact frontend origin (for example `https://your-frontend.vercel.app`) and redeploy the backend. Add your production frontend URL to the Supabase project's allowed authentication redirect URLs as well.
+The frontend and backend do not make server-to-server calls to each other: browser requests enter through the public `/api/*` rewrite. Therefore, this setup has no service bindings. The optional n8n webhook is an external integration, not another Vercel service.
 
 Vercel's function request body limit is 4.5 MB; this app limits resume PDFs to 4 MB. Uploaded PDFs are read in memory and are not persisted to the function filesystem.
 
