@@ -55,17 +55,16 @@ The Supabase project must have the tables and policies expected by the applicati
 
 ## Run locally
 
-Install backend dependencies from the repository root, then start the API from the backend directory:
+Install backend dependencies from the repository root, then start the app from the repository root:
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r backend/requirements.txt
-Set-Location backend
-uvicorn main:app --reload
+python -m pip install -r requirements.txt
+uvicorn app:app --reload
 ```
 
-The backend is available at `http://127.0.0.1:8000`; interactive API documentation is at `http://127.0.0.1:8000/api/docs`. API endpoints use the `/api` prefix.
+The app is available at `http://127.0.0.1:8000`; interactive API documentation is at `http://127.0.0.1:8000/api/docs`. API endpoints use the `/api` prefix.
 
 In a second terminal, install and start the frontend:
 
@@ -88,11 +87,11 @@ frontend/    React/Vite application
 
 ## Deploy to Vercel
 
-The root [`vercel.json`](./vercel.json) configures Vercel Services (currently in Beta) so the Vite frontend and FastAPI backend deploy together as one project and share one public domain. Import this repository into Vercel from its repository root; do not set a service subdirectory as the project root.
+This repository deploys as **one Vercel project** from the repository root. The root [`vercel.json`](./vercel.json) selects Vercel's FastAPI framework and builds the Vite frontend. The FastAPI app serves both `/api/*` endpoints and the built frontend, including client-side routes; no Vercel Services configuration or second project is needed.
 
-The deployment routes `/api/*` to FastAPI and all other paths to the frontend. The browser calls the backend through the same-origin `/api` path. FastAPI routes and its docs are mounted under `/api`; the API docs are available at `/api/docs`.
+Import the GitHub repository into Vercel and keep the **Root Directory** set to the repository root. Do not select `backend/` or `frontend/` as the project root. Vercel uses the root `requirements.txt` to install backend dependencies and the configured build command to build `frontend/dist`.
 
-Configure these environment variables in Vercel:
+Add these environment variables to the Vercel project:
 
 - `DATABASE_URL`: hosted PostgreSQL connection string reachable from Vercel (not `localhost`)
 - `JWT_SECRET_KEY`: a long, unique secret
@@ -103,9 +102,9 @@ Configure these environment variables in Vercel:
 - `GEMINI_API_KEY` and `GEMINI_MODEL`: optional
 - `N8N_STATUS_WEBHOOK`: optional public webhook URL; notifications are skipped when unset
 
-The frontend uses the public Supabase anon key; never prefix backend secrets with `VITE_`. The Vite development server proxies `/api` to the local backend, so local browser requests use the same path as production.
+The frontend uses only the public Supabase anon key; never prefix backend secrets with `VITE_`. The Vite development server proxies `/api` to the local backend, so local browser requests use the same paths as production.
 
-The frontend and backend do not make server-to-server calls to each other: browser requests enter through the public `/api/*` rewrite. Therefore, this setup has no service bindings. The optional n8n webhook is an external integration, not another Vercel service.
+API endpoints and interactive documentation are available under `/api`; the docs endpoint is `/api/docs`. Vercel serves the frontend on the same origin and uses its `index.html` fallback for client-side routes.
 
 Vercel's function request body limit is 4.5 MB; this app limits resume PDFs to 4 MB. Uploaded PDFs are read in memory and are not persisted to the function filesystem.
 

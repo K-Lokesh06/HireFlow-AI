@@ -2060,3 +2060,10 @@ def health():
 
 
 app.include_router(api)
+
+app.frontend(
+    "/",
+    directory="frontend/dist",
+    fallback="index.html",
+    check_dir=False,
+)
