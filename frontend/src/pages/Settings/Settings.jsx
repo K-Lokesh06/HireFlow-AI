@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import axios from "axios";
+import { api } from "../../api";
 import Layout from "../../components/Layout/Layout";
 import {
   UserRound,
@@ -32,8 +32,8 @@ export default function Settings() {
       setMessage("");
       setError("");
 
-      const response = await axios.put(
-        `http://127.0.0.1:8000/settings/profile/${user.id}`,
+      const response = await api.put(
+        `/settings/profile/${user.id}`,
         { name, email }
       );
 
@@ -67,8 +67,8 @@ export default function Settings() {
 
       setSaving(true);
 
-      const response = await axios.put(
-        `http://127.0.0.1:8000/settings/password/${user.id}`,
+      const response = await api.put(
+        `/settings/password/${user.id}`,
         {
           current_password: currentPassword,
           new_password: newPassword,

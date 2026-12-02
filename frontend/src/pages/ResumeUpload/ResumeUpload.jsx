@@ -3,7 +3,9 @@ import { UploadCloud, FileText } from "lucide-react";
 import { useState, useEffect} from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../../supabase";
-import axios from "axios";
+import { api } from "../../api";
+
+const MAX_RESUME_SIZE_BYTES = 4 * 1024 * 1024;
 
 export default function ResumeUpload() {
 
@@ -39,9 +41,16 @@ export default function ResumeUpload() {
 
   // Select Resume
   const handleFileChange = (e) => {
+    const selectedFile = e.target.files?.[0] || null;
 
-    setFile(e.target.files[0]);
+    if (selectedFile && selectedFile.size > MAX_RESUME_SIZE_BYTES) {
+      alert("Please select a PDF smaller than 4 MB.");
+      e.target.value = "";
+      setFile(null);
+      return;
+    }
 
+    setFile(selectedFile);
   };
 
 
@@ -104,9 +113,8 @@ formData.append("account_email", user.email);
     try {
 
 
-      const response = await axios.post(
-
-        "http://127.0.0.1:8000/upload-resume",
+      const response = await api.post(
+        "/upload-resume",
 
         formData,
 
@@ -290,7 +298,7 @@ formData.append("account_email", user.email);
 
             className="hidden"
 
-            accept=".pdf,.doc,.docx"
+            accept=".pdf,application/pdf"
 
             onChange={handleFileChange}
 

@@ -1,6 +1,10 @@
 # ==================================
 # IMPORTS
 # ==================================
+import os
+import re
+from io import BytesIO
+
 import requests
 from pydantic import BaseModel
 from fastapi import (
@@ -20,8 +24,6 @@ from sqlalchemy.orm import Session
 from passlib.context import CryptContext
 
 from pypdf import PdfReader
-import os
-import re
 from supabase import create_client
 from dotenv import load_dotenv
 # SUPABASE CONNECTION
@@ -69,7 +71,8 @@ from ai_interview import (
     generate_resume_analysis
 )
 
-N8N_STATUS_WEBHOOK = "http://localhost:5678/webhook/hireWebhoo"
+MAX_RESUME_SIZE_BYTES = 4 * 1024 * 1024
+N8N_STATUS_WEBHOOK = os.getenv("N8N_STATUS_WEBHOOK")
 
 # ==================================
 # FASTAPI APP
@@ -88,14 +91,18 @@ app = FastAPI(
 
 from fastapi.middleware.cors import CORSMiddleware
 
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173"
+    ).split(",")
+    if origin.strip()
+]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "*"
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -443,6 +450,12 @@ async def upload_resume(
 ):
 
     try:
+        file_content = await file.read(MAX_RESUME_SIZE_BYTES + 1)
+        if len(file_content) > MAX_RESUME_SIZE_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail="Resume PDF must be smaller than 4 MB."
+            )
 
         # Verify logged-in Supabase user
         auth_response = supabase.auth.get_user(access_token)
@@ -462,36 +475,7 @@ async def upload_resume(
         print("Selected Job:", job)
 
 
-        # Create upload folder
-
-        os.makedirs(
-            "uploads",
-            exist_ok=True
-        )
-
-
-        file_path = os.path.join(
-            "uploads",
-            file.filename
-        )
-
-
-        # Save file
-
-        with open(
-            file_path,
-            "wb"
-        ) as f:
-
-            f.write(
-                await file.read()
-            )
-
-
-
-                # Read PDF using pypdf
-
-        reader = PdfReader(file_path)
+        reader = PdfReader(BytesIO(file_content))
 
         resume_text = ""
 
@@ -837,6 +821,9 @@ async def upload_resume(
         }
 
 
+
+    except HTTPException:
+        raise
 
     except Exception as e:
 
@@ -1425,7 +1412,7 @@ def update_application_status(
 
         # Send notification to n8n
         try:
-            if candidate.get("account_email"):
+            if candidate.get("account_email") and N8N_STATUS_WEBHOOK:
                 response = requests.post(
                     N8N_STATUS_WEBHOOK,
                     json={

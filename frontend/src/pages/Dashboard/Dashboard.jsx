@@ -12,8 +12,6 @@ import {
 } from "recharts";
 import { supabase } from "../../supabase";
 import { useEffect, useState } from "react";
-import axios from "axios";
-
 import Layout from "../../components/Layout/Layout";
 import DashboardCard from "../../components/DashboardCard/DashboardCard";
 

@@ -1,7 +1,7 @@
 import Layout from "../../components/Layout/Layout";
 import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { api } from "../../api";
 
 
 export default function CandidateProfile() {
@@ -22,9 +22,7 @@ export default function CandidateProfile() {
 
     try {
 
-      const response = await axios.get(
-        `http://127.0.0.1:8000/candidate/${id}`
-      );
+      const response = await api.get(`/candidate/${id}`);
 
       console.log("Candidate Data:", response.data);
 
@@ -235,8 +233,8 @@ value={candidate.status || "Applied"}
 
 onChange={async(e)=>{
 
-await axios.put(
-`http://127.0.0.1:8000/candidate/${id}/status`,
+await api.put(
+`/candidate/${id}/status`,
 null,
 {
 params:{

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { api } from "../../api";
 import { Eye, Pencil, Trash2 } from "lucide-react";
 
 
@@ -17,9 +17,7 @@ export default function CandidateTable() {
 
     try {
 
-      const response = await axios.get(
-        "http://127.0.0.1:8000/candidates"
-      );
+      const response = await api.get("/candidates");
 
       setCandidates(response.data);
 
@@ -81,9 +79,7 @@ const viewCandidate = (id) => {
       );
 
 
-      await axios.delete(
-        `http://127.0.0.1:8000/candidate/${id}?user_id=${user.id}`
-      );
+      await api.delete(`/candidate/${id}?user_id=${user.id}`);
 
 
       alert(
