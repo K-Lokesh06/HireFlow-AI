@@ -1,4 +1,4 @@
-import Layout from "../../components/Layout/Layout";
+import Layout from "../../components/layout/layout";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Briefcase, FileText } from "lucide-react";

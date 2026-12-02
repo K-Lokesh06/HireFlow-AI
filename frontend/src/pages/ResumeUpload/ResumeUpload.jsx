@@ -1,4 +1,4 @@
-import Layout from "../../components/Layout/Layout";
+import Layout from "../../components/layout/layout";
 import { UploadCloud, FileText } from "lucide-react";
 import { useState, useEffect} from "react";
 import { useNavigate } from "react-router-dom";

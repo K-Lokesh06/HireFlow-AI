@@ -12,7 +12,7 @@ import {
 } from "recharts";
 import { supabase } from "../../supabase";
 import { useEffect, useState } from "react";
-import Layout from "../../components/Layout/Layout";
+import Layout from "../../components/layout/layout";
 import DashboardCard from "../../components/DashboardCard/DashboardCard";
 
 

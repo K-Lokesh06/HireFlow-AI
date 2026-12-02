@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../../supabase";
 import { useNavigate } from "react-router-dom";
-import Layout from "../../components/Layout/Layout";
+import Layout from "../../components/layout/layout";
 
 export default function Applications() {
   const navigate = useNavigate();

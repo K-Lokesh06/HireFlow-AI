@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { api } from "../../api";
-import Layout from "../../components/Layout/Layout";
+import Layout from "../../components/layout/layout";
 import {
   UserRound,
   Lock,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../../supabase";
-import Layout from "../../components/Layout/Layout";
+import Layout from "../../components/layout/layout";
 
 export default function CandidateDashboard() {
   const [dashboard, setDashboard] = useState({

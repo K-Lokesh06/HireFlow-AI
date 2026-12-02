@@ -1,4 +1,4 @@
-import Layout from "../../components/Layout/Layout";
+import Layout from "../../components/layout/layout";
 import CandidateTable from "../../components/CandidateTable/CandidateTable";
 
 export default function Candidates() {
